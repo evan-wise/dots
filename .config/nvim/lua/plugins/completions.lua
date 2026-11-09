@@ -10,7 +10,6 @@ return {
     config = function()
       local cmp = require('cmp')
       local luasnip = require('luasnip')
-      local copilot = require('copilot.suggestion')
 
       cmp.setup({
         snippet = {
@@ -23,21 +22,12 @@ return {
         },
         mapping = cmp.mapping.preset.insert({
           ['<Tab>'] = cmp.mapping(function(fallback)
-            if copilot.is_visible() and not cmp.visible() then
-              copilot.accept()
-            elseif cmp.visible() and not copilot.is_visible() then
+            if cmp.visible() then
               local entry = cmp.get_selected_entry()
               if not entry then
                 cmp.select_next_item({ behavior = cmp.SelectBehavior.Select })
               end
               cmp.confirm()
-            elseif cmp.visible() and copilot.is_visible() then
-              local entry = cmp.get_selected_entry()
-              if entry then
-                cmp.confirm()
-              else
-                copilot.accept()
-              end
             else
               fallback()
             end
@@ -94,23 +84,5 @@ return {
       vim.lsp.config('csharp_ls', { capabilities = capabilities })
     end,
     ft = { 'typescript', 'typescriptreact', 'javascript', 'javascriptreact', 'python', 'lua', 'astro', 'rust', 'cs' },
-  },
-  {
-    'zbirenbaum/copilot.lua',
-    version = '*',
-    cmd = 'Copilot',
-    event = 'InsertEnter',
-    config = function()
-      require('copilot').setup({
-        suggestion = { auto_trigger = true },
-        panel = { enabled = false },
-        filetypes = {
-          javascript = true,
-          typescript = true,
-          css = true,
-          ["*"] = false,
-        },
-      })
-    end,
   },
 }
