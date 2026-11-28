@@ -49,8 +49,9 @@ if command -v pacman &> /dev/null; then
   # Includes UI packages as well since this is a laptop...
   echo "Installing packages..."
   paru -Sy --noconfirm ufw btrfs-progs base-devel rsync git docker docker-compose tmux neovim tree-sitter-cli luarocks mise gcc rustup pyright ripgrep dnsutils viu ttf-fira-code ttf-firacode-nerd ttf-nerd-fonts-symbols ttf-nerd-fonts-symbols-mono nerdfix ttf-font-awesome noto-fonts noto-fonts-cjk noto-fonts-emoji ttf-dejavu ttf-liberation ttf-ms-fonts lua-language-server jq greetd hyprland-git hyprpolkitagent-git xdg-desktop-portal-hyprland-git mesa hyprlock-git hypridle-git hyprlauncher-git hyprpicker-git qt5-wayland qt6-wayland brightnessctl waybar dunst gnome-keyring libsecret libappindicator kvantum qt6ct qt5ct nwg-look gruvbox-gtk-theme-git kvantum-theme-gruvbox-git gruvbox-plus-icon-theme-git pipewire pipewire-pulse pipewire-alsa pipewire-jack wireplumber pavucontrol bluez bluez-utils blueman udisks2 udiskie pcsclite ccid ntfs-3g exfatprogs wezterm-git thunar tumbler ffmpegthumbnailer poppler-glib libgsf vivaldi flameshot grim slurp yubico-authenticator keepassxc dropbox obsidian discord zoom signal-desktop appflowy-bin libreoffice-fresh vlc qimgv-git wl-clipboard tlp tlp-rdw dotnet-runtime dotnet-sdk pandoc-cli
-  echo "Installing Node.js LTS..."
-  mise use -g node@lts
+  echo "Installing Node.js LTS and the dev container CLI..."
+  # The CLI is its own mise tool so that it survives Node upgrades.
+  mise use -g node@lts devcontainer-cli@latest
   echo "Installing dotnet global tools..."
   dotnet tool install --global csharp-ls
   echo "Setting up timesyncd..."
@@ -114,32 +115,31 @@ if command -v pacman &> /dev/null; then
 elif command -v apt &> /dev/null; then
   # If installing in Debian or Ubuntu this is a server or WSL VM
   echo "Installing packages..."
-  sudo apt install -y build-essential git tmux neovim nodejs npm gcc rustup pyright ripgrep
+  sudo apt install -y build-essential git tmux neovim gcc rustup pyright ripgrep
   if ! command -v brew &> /dev/null; then
     echoerr "Please install brew manually."
     exit 1
   fi
   echo "Installing brew packages..."
-  brew install lua-language-server
+  brew install mise lua-language-server
+  echo "Installing Node.js LTS and the dev container CLI..."
+  mise use -g node@lts devcontainer-cli@latest
 elif command -v brew &> /dev/null; then
   # If brew is present but not apt this is probably a Mac device...
   echo "Installing brew taps..."
   brew tap xo/xo
   echo "Installing brew formulae..."
   brew install tmux neovim ripgrep tree-sitter-cli luarocks usql dos2unix mise typescript-language-server lua-language-server pyright
-  echo "Installing Node.js LTS and Rust stable..."
-  mise use -g node@lts rust@stable
+  echo "Installing Node.js LTS, Rust stable and the dev container CLI..."
+  mise use -g node@lts rust@stable devcontainer-cli@latest
 else
   echoerr "Unsupported package manager."
   exit 1
 fi
 
-if ! command -v npm &> /dev/null; then
-  echoerr "Please install npm."
-  exit 1
-fi
 echo "Installing npm packages..."
-npm install -g typescript-language-server typescript prettier @astrojs/language-server @devcontainers/cli
+# Go through mise: this shell may not have it activated.
+mise exec node@lts -- npm install -g typescript-language-server typescript prettier @astrojs/language-server
 
 if [ ! -d "$HOME"/.tmux/plugins/tpm ]; then
   echo "Cloning tpm..."

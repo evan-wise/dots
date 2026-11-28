@@ -5,6 +5,8 @@
 #          current project (or a parent, up to $HOME) takes priority over the
 #          default sandbox in ~/.config/gloves.
 #
+# Requires docker and mise on the host.
+#
 # Set GLOVES_OFF=1 to run the host's claude binary instead.
 # All arguments are passed through to claude, e.g.:
 #   claude --permission-mode auto
@@ -33,13 +35,23 @@ if [ -n "${GLOVES_OFF:-}" ] || [ -n "${DEVCONTAINER:-}" ]; then
     exec claude "$@"
 fi
 
-for cmd in docker devcontainer; do
+for cmd in docker mise; do
     if ! command -v "$cmd" &> /dev/null; then
-        echoerr "'$cmd' not found. Install docker and run: npm install -g @devcontainers/cli"
+        echoerr "'$cmd' not found. Install docker and mise (see bin/install.sh)"
         echoerr "(or set GLOVES_OFF=1 to run claude on the host)"
         exit 1
     fi
 done
+
+# Run the dev container CLI on Node LTS, whatever version the current project
+# pins. -C keeps mise from reading (or installing) the project's tool versions.
+# mise installs the CLI and Node LTS here if either is missing.
+devcontainer=(mise -C "$HOME" exec node@lts devcontainer-cli@latest -- devcontainer)
+if ! "${devcontainer[@]}" --version > /dev/null; then
+    echoerr "Could not run the dev container CLI through mise."
+    echoerr "(set GLOVES_OFF=1 to run claude on the host)"
+    exit 1
+fi
 
 mkdir -p "$HOME/.claude"
 [ -e "$HOME/.claude.json" ] || echo '{}' > "$HOME/.claude.json"
@@ -85,14 +97,14 @@ if common=$(cd "$workspace" && git rev-parse --path-format=absolute --git-common
     esac
 fi
 
-devcontainer up --workspace-folder "$workspace" ${config_args[@]+"${config_args[@]}"} \
+"${devcontainer[@]}" up --workspace-folder "$workspace" ${config_args[@]+"${config_args[@]}"} \
     --mount "type=bind,source=$HOME/.claude,target=$HOME/.claude" \
     --mount "type=bind,source=$HOME/.claude.json,target=$HOME/.claude.json" \
     ${gitconfig_mounts[@]+"${gitconfig_mounts[@]}"} \
     ${extra_mounts[@]+"${extra_mounts[@]}"} > /dev/null
 
 dc_exec() {
-    devcontainer exec --workspace-folder "$workspace" ${config_args[@]+"${config_args[@]}"} "$@"
+    "${devcontainer[@]}" exec --workspace-folder "$workspace" ${config_args[@]+"${config_args[@]}"} "$@"
 }
 
 # Project containers may use a different user/home than the host. The mounts
@@ -127,6 +139,6 @@ if [ -s "$token_file" ]; then
 fi
 
 # Run from the directory we were launched in (mounted at the same path).
-exec devcontainer exec --workspace-folder "$workspace" ${config_args[@]+"${config_args[@]}"} \
+exec "${devcontainer[@]}" exec --workspace-folder "$workspace" ${config_args[@]+"${config_args[@]}"} \
     ${env_args[@]+"${env_args[@]}"} \
     sh -c 'cd "$1" && shift && PATH="$HOME/.local/bin:$PATH" && exec claude "$@"' sh "$PWD" "$@"

@@ -37,6 +37,11 @@ fi
 # Prepend user scripts and local installs.
 export PATH="$HOME/bin:$HOME/.local/bin:$PATH"
 
+# Set homebrew environment variables (if applicable).
+if [ -d /home/linuxbrew/.linuxbrew ]; then
+  eval $(/home/linuxbrew/.linuxbrew/bin/brew shellenv)
+fi
+
 # Load extra system specific variables (not in source control)
 [[ -f "$HOME/.zvariables" ]] && . "$HOME/.zvariables"
 
