@@ -15,10 +15,10 @@ vim.g.netrw_altv = 1         -- Open netrw in a vertical split
 -- Options
 
 -- Indent
-vim.opt.tabstop = 2        -- TAB is visually represented by 4 spaces
+vim.opt.tabstop = 2        -- TAB is visually represented by 2 spaces
 vim.opt.expandtab = true   -- Pressing TAB inserts spaces
 vim.opt.softtabstop = 2    -- Number of spaces to insert when pressing TAB
-vim.opt.shiftwidth = 2     -- Number up spaces inserted when indenting
+vim.opt.shiftwidth = 2     -- Number of spaces inserted when indenting
 vim.opt.smartindent = true -- Automatically indent on new lines
 
 -- Misc

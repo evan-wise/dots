@@ -6,8 +6,8 @@ After=graphical-session.target
 [Service]
 Type=simple
 # Cycles through every shader every 15 minutes in random order. Power
-# management (pause on battery / while locked) is built into shades; see
-# `shades --help` for the options.
+# management (throttle on battery, pause while locked) is built into shades;
+# see `shades --help` for the options.
 ExecStart=%h/bin/shades --shader-dir %h/src/shades/shaders --cycle 900 --fade 4 --shuffle
 Restart=on-failure
 RestartSec=1
