@@ -59,6 +59,7 @@ done
 # Everything else is best effort (a failed lookup only warns).
 # Claude: login, native updater, telemetry. Node: npm, nodejs.org.
 # Python: PyPI. Rust: crates.io, rustup. GitHub downloads (releases, raw).
+# mise: installer, version lists, trust roots for verifying attestations.
 for domain in \
   claude.ai platform.claude.com console.anthropic.com downloads.claude.ai \
   statsig.anthropic.com statsig.com sentry.io \
@@ -66,7 +67,9 @@ for domain in \
   pypi.org files.pythonhosted.org \
   crates.io index.crates.io static.crates.io static.rust-lang.org sh.rustup.rs docs.rs \
   raw.githubusercontent.com objects.githubusercontent.com release-assets.githubusercontent.com \
-  codeload.github.com mise.run mise.jdx.dev; do
+  codeload.github.com \
+  mise.run mise.jdx.dev mise-versions.jdx.dev \
+  tuf-repo-cdn.sigstore.dev tuf-repo.github.com; do
   resolve_into_set "$domain" || echo "WARNING: could not resolve $domain, skipping"
 done
 
