@@ -65,14 +65,8 @@ return {
         end,
       })
 
-      vim.lsp.enable('ts_ls')
-      -- mise keeps packages apart, so ts_ls needs to be told where to find
-      -- TypeScript for projects that do not have their own.
-      local ts_lib = require('util').mise_typescript_lib()
-      vim.lsp.config('ts_ls', {
-        capabilities = capabilities,
-        init_options = ts_lib and { tsserver = { fallbackPath = ts_lib } } or nil,
-      })
+      vim.lsp.enable('tsc')
+      vim.lsp.config('tsc', { capabilities = capabilities })
 
       vim.lsp.enable('pyright')
       vim.lsp.config('pyright', { capabilities = capabilities })

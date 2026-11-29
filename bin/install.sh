@@ -138,9 +138,8 @@ else
 fi
 
 echo "Installing language servers and formatters..."
-# TypeScript is held at 6 because 7 has no tsserver, which the servers need.
-mise use -g biome@latest prettier@latest npm:typescript@6 \
-  npm:typescript-language-server@latest npm:@astrojs/language-server@latest
+mise use -g biome@latest prettier@latest npm:typescript@latest \
+  npm:@astrojs/language-server@latest
 
 if [ ! -d "$HOME"/.tmux/plugins/tpm ]; then
   echo "Cloning tpm..."

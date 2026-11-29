@@ -102,27 +102,6 @@ function util.find_bin(name, file)
   return name
 end
 
--- Returns the lib directory of the TypeScript installed by mise, or nil.
-function util.mise_typescript_lib()
-  if vim.fn.executable('mise') == 0 then
-    return nil
-  end
-  local result = vim.system({ 'mise', 'where', 'npm:typescript' }, { text = true })
-      :wait()
-  if result.code ~= 0 then
-    return nil
-  end
-  local root = vim.trim(result.stdout)
-  -- The layout depends on which package manager mise installed it with.
-  for _, path in ipairs({ '/node_modules', '/lib/node_modules' }) do
-    local lib = root .. path .. '/typescript/lib'
-    if vim.fn.isdirectory(lib) == 1 then
-      return lib
-    end
-  end
-  return nil
-end
-
 function util.bootstrap_lazy()
   local lazypath = vim.fn.stdpath('data') .. '/lazy/lazy.nvim'
   if not (vim.uv or vim.loop).fs_stat(lazypath) then
