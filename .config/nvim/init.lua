@@ -12,6 +12,10 @@ vim.g.netrw_browse_split = 4 -- Open netrw in a vertical split
 vim.g.netrw_winsize = 25     -- Set netrw split width to 25
 vim.g.netrw_altv = 1         -- Open netrw in a vertical split
 
+-- Keep the Markdown filetype plugin from indenting with 4 spaces, which fights
+-- the formatter.
+vim.g.markdown_recommended_style = 0
+
 -- Options
 
 -- Indent
