@@ -2,6 +2,7 @@
 	autoSetupRemote = true
 [pull]
 	rebase = true
+  autostash = true
 [rerere]
   enabled = true
 [alias]
