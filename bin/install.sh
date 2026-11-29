@@ -129,7 +129,7 @@ elif command -v brew &> /dev/null; then
   echo "Installing brew taps..."
   brew tap xo/xo
   echo "Installing brew formulae..."
-  brew install tmux neovim ripgrep tree-sitter-cli luarocks usql dos2unix mise typescript-language-server lua-language-server pyright
+  brew install tmux neovim ripgrep tree-sitter-cli luarocks usql dos2unix mise lua-language-server pyright
   echo "Installing Node.js LTS, Rust stable and the dev container CLI..."
   mise use -g node@lts rust@stable devcontainer-cli@latest
 else
@@ -137,9 +137,10 @@ else
   exit 1
 fi
 
-echo "Installing npm packages..."
-# Go through mise: this shell may not have it activated.
-mise exec node@lts -- npm install -g typescript-language-server typescript prettier @astrojs/language-server
+echo "Installing language servers and formatters..."
+# TypeScript is held at 6 because 7 has no tsserver, which the servers need.
+mise use -g biome@latest prettier@latest npm:typescript@6 \
+  npm:typescript-language-server@latest npm:@astrojs/language-server@latest
 
 if [ ! -d "$HOME"/.tmux/plugins/tpm ]; then
   echo "Cloning tpm..."

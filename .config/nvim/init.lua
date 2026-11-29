@@ -50,25 +50,45 @@ vim.keymap.set('n', '<leader>ca', ':let @+ = expand(\'%:p\')<CR>')
 
 -- Commands
 
--- Format file with prettier
-vim.api.nvim_create_user_command('Prettier',
-  function(opts)
+-- Format file with biome, or prettier if the project is configured for it
+vim.api.nvim_create_user_command('Format',
+  function()
     local pos = vim.api.nvim_win_get_cursor(0)
     local lines = vim.api.nvim_buf_get_lines(0, 0, -1, false)
-    local cmd = 'npx prettier --stdin-filepath ' .. vim.fn.expand('%')
+    local file = vim.api.nvim_buf_get_name(0)
 
-    local exit_code, result, error = util.run_command(cmd, table.concat(lines, '\n'))
+    local formatter, has_config = util.find_formatter(file)
+    local cmd = util.find_bin(formatter, file)
+    if formatter == 'prettier' then
+      cmd = cmd .. ' --stdin-filepath ' .. vim.fn.shellescape(file)
+    else
+      cmd = cmd .. ' format --stdin-file-path=' .. vim.fn.shellescape(file)
+      -- Biome defaults to tabs, so ask for spaces unless a project says
+      -- otherwise.
+      if not has_config then
+        cmd = cmd .. ' --indent-style=space'
+      end
+      -- HTML formatting is experimental and off by default.
+      if file:match('%.html$') then
+        cmd = cmd .. ' --html-formatter-enabled=true'
+      end
+      -- Biome looks for its config starting from the working directory.
+      local dir = vim.fs.dirname(file)
+      if vim.fn.isdirectory(dir) == 1 then
+        cmd = 'cd ' .. vim.fn.shellescape(dir) .. ' && ' .. cmd
+      end
+    end
+
+    local exit_code, result, error = util.run_command(cmd, table.concat(lines, '\n') .. '\n')
     if exit_code ~= 0 then
       print("Command '" .. cmd .. "' failed with exit code: " .. exit_code)
       print("Error: " .. error)
       return
     end
 
-    local end_index = vim.api.nvim_buf_line_count(0)
     if result ~= '' then
-      local new_lines = vim.split(vim.trim(result), '\n')
-      vim.api.nvim_buf_set_lines(0, 0, end_index, false, new_lines)
-      vim.api.nvim_buf_set_lines(0, end_index, end_index, false, { '' })
+      local new_lines = vim.split((result:gsub('\n$', '')), '\n')
+      vim.api.nvim_buf_set_lines(0, 0, -1, false, new_lines)
     end
 
     local row, col = pos[1], pos[2]
@@ -84,15 +104,15 @@ vim.api.nvim_create_user_command('Drawer', 'Vexplore  .', { nargs = 0 });
 -- Autocommands
 
 -- Format *.js, *.ts, *.jsx, *.tsx, *.json, *.html, *.css, *.md files with
--- prettier on save.
-vim.api.nvim_create_augroup('PrettierOnSave', {});
+-- :Format on save.
+vim.api.nvim_create_augroup('FormatOnSave', {});
 vim.api.nvim_create_autocmd({
   'BufWritePre',
 }, {
   pattern = { '*.js', '*.ts', '*.jsx', '*.tsx', '*.json', '*.html', '*.css', '*.md' },
-  group = 'PrettierOnSave',
+  group = 'FormatOnSave',
   callback = function()
-    vim.cmd('Prettier')
+    vim.cmd('Format')
   end,
 });
 
