@@ -67,6 +67,11 @@ vim.api.nvim_create_user_command('Format',
       -- otherwise.
       if not has_config then
         cmd = cmd .. ' --indent-style=space'
+        -- Wrap Markdown prose; tables are left unwrapped.
+        if file:match('%.md$') then
+          cmd = cmd .. ' --md-formatter-prose-wrap=always'
+              .. ' --md-formatter-line-width=100'
+        end
       end
       -- HTML formatting is experimental and off by default.
       if file:match('%.html$') then
@@ -113,6 +118,17 @@ vim.api.nvim_create_autocmd({
   group = 'FormatOnSave',
   callback = function()
     vim.cmd('Format')
+  end,
+});
+
+-- Use a wider line length for Markdown.
+vim.api.nvim_create_augroup('MarkdownWidth', {});
+vim.api.nvim_create_autocmd('FileType', {
+  pattern = 'markdown',
+  group = 'MarkdownWidth',
+  callback = function()
+    vim.opt_local.textwidth = 100
+    vim.opt_local.colorcolumn = '100'
   end,
 });
 
