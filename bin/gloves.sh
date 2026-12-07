@@ -16,6 +16,12 @@
 # install. ~/.gitconfig and ~/.gitconfig-common are mounted too (the devcontainer CLI has no read-only mount option).
 # Note: a container can read the Claude credentials.
 #
+# The default sandbox can reach the internet but not the LAN. To let it reach
+# services on the docker host (as host.docker.internal), list their TCP ports:
+#   GLOVES_HOST_PORTS=5432,8000-8100 claude
+# The services must listen on the docker bridge or 0.0.0.0, not only 127.0.0.1.
+# Each launch reapplies the list, also for sessions sharing the container.
+#
 # If ~/.config/gloves/token exists (mode 600, not tracked) its contents are
 # passed in as GH_TOKEN for the gh CLI and HTTPS git pushes.
 
@@ -97,11 +103,22 @@ if common=$(cd "$workspace" && git rev-parse --path-format=absolute --git-common
     esac
 fi
 
-"${devcontainer[@]}" up --workspace-folder "$workspace" ${config_args[@]+"${config_args[@]}"} \
+up_result=$("${devcontainer[@]}" up --workspace-folder "$workspace" ${config_args[@]+"${config_args[@]}"} \
     --mount "type=bind,source=$HOME/.claude,target=$HOME/.claude" \
     --mount "type=bind,source=$HOME/.claude.json,target=$HOME/.claude.json" \
     ${gitconfig_mounts[@]+"${gitconfig_mounts[@]}"} \
-    ${extra_mounts[@]+"${extra_mounts[@]}"} > /dev/null
+    ${extra_mounts[@]+"${extra_mounts[@]}"})
+
+# Apply the firewall to the default sandbox before claude starts.
+if [ -z "$project" ]; then
+    container=$(sed -n 's/.*"containerId":"\([0-9a-f]*\)".*/\1/p' <<< "$up_result")
+    if [ -z "$container" ]; then
+        echoerr "Could not find the dev container id, not starting without a firewall."
+        exit 1
+    fi
+    docker exec --user root --env "GLOVES_HOST_PORTS=${GLOVES_HOST_PORTS:-}" \
+        "$container" /usr/local/bin/init-firewall.sh
+fi
 
 dc_exec() {
     "${devcontainer[@]}" exec --workspace-folder "$workspace" ${config_args[@]+"${config_args[@]}"} "$@"

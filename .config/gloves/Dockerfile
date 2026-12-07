@@ -9,7 +9,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential pkg-config libssl-dev libffi-dev \
     curl ca-certificates git gh openssh-client sudo unzip gnupg2 less procps jq ripgrep nano vim \
-    iptables ipset iproute2 dnsutils aggregate \
+    iptables iproute2 dnsutils \
   && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 # Non-root user named and homed like the host user, so ~/.claude and
@@ -37,7 +37,5 @@ RUN curl -fsSL https://claude.ai/install.sh | bash
 
 COPY init-firewall.sh /usr/local/bin/
 USER root
-RUN chmod +x /usr/local/bin/init-firewall.sh && \
-    echo "${USERNAME} ALL=(root) NOPASSWD: /usr/local/bin/init-firewall.sh" > /etc/sudoers.d/gloves-firewall && \
-    chmod 0440 /etc/sudoers.d/gloves-firewall
+RUN chmod +x /usr/local/bin/init-firewall.sh
 USER ${USERNAME}

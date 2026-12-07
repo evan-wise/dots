@@ -8,8 +8,8 @@
       "USER_HOME": "${localEnv:HOME}"
     }
   },
-  // NET_ADMIN/NET_RAW are only needed by init-firewall.sh.
-  "runArgs": ["--cap-add=NET_ADMIN", "--cap-add=NET_RAW"],
+  // NET_ADMIN is only needed by init-firewall.sh, which bin/gloves.sh runs.
+  "runArgs": ["--cap-add=NET_ADMIN", "--add-host=host.docker.internal:host-gateway"],
   "remoteUser": "${localEnv:USER}",
   // ~/.claude and ~/.claude.json are bind-mounted at their host paths by
   // bin/gloves.sh (the same mounts are added to project dev containers).
@@ -18,7 +18,5 @@
   },
   // Mount the project at the same absolute path as on the host.
   "workspaceMount": "source=${localWorkspaceFolder},target=${localWorkspaceFolder},type=bind",
-  "workspaceFolder": "${localWorkspaceFolder}",
-  "postStartCommand": "sudo /usr/local/bin/init-firewall.sh",
-  "waitFor": "postStartCommand"
+  "workspaceFolder": "${localWorkspaceFolder}"
 }

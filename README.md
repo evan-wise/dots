@@ -73,8 +73,12 @@ different location, is based on
 - `.config/power-brightness/`: udev rule, systemd unit and script that adjust
   screen / keyboard brightness when the AC adapter changes; copied to system
   locations by `install.sh`.
-- `.config/gloves/`: Dockerfile, dev container config and egress firewall
-  script for the Claude Code sandbox (see `bin/gloves.sh`).
+- `.config/gloves/`: Dockerfile, dev container config and firewall script for
+  the Claude Code sandbox (see `bin/gloves.sh`). The firewall leaves the
+  internet open and blocks the LAN (DNS excepted) and the docker host, except
+  for TCP ports listed in `GLOVES_HOST_PORTS` (e.g. `5432,8000-8100`). Reach
+  those at `host.docker.internal`; the services must listen on the docker bridge
+  or `0.0.0.0`, not only `127.0.0.1`.
 - `.claude/settings.json`: Claude Code settings.
 - `.claude/statusline-command.sh`: script for Claude Code status line.
 
