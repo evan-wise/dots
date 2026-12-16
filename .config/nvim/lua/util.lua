@@ -47,14 +47,6 @@ local biome_configs = {
   'biome.json', 'biome.jsonc', '.biome.json', '.biome.jsonc',
 }
 
-local prettier_configs = {
-  '.prettierrc', '.prettierrc.json', '.prettierrc.json5', '.prettierrc.yaml',
-  '.prettierrc.yml', '.prettierrc.toml', '.prettierrc.js', '.prettierrc.mjs',
-  '.prettierrc.cjs', '.prettierrc.ts', '.prettierrc.mts', '.prettierrc.cts',
-  'prettier.config.js', 'prettier.config.mjs', 'prettier.config.cjs',
-  'prettier.config.ts', 'prettier.config.mts', 'prettier.config.cts',
-}
-
 local function has_file(dir, names)
   for _, name in ipairs(names) do
     if vim.fn.filereadable(dir .. '/' .. name) == 1 then
@@ -64,30 +56,75 @@ local function has_file(dir, names)
   return false
 end
 
-local function has_prettier_key(dir)
-  local package_file = io.open(dir .. '/package.json', 'r')
-  if package_file == nil then
-    return false
-  end
-  local content = package_file:read('*a')
-  package_file:close()
-
-  local ok, package = pcall(vim.json.decode, content)
-  return ok and type(package) == 'table' and package.prettier ~= nil
-end
-
--- Returns the formatter for a file, and whether a config for it was found. The
--- closest config wins, with biome taking precedence within a directory.
-function util.find_formatter(file)
+-- Whether a project has a biome config, looking in the file's directory and
+-- its parents.
+function util.has_biome_config(file)
   for dir in vim.fs.parents(file) do
     if has_file(dir, biome_configs) then
-      return 'biome', true
-    end
-    if has_file(dir, prettier_configs) or has_prettier_key(dir) then
-      return 'prettier', true
+      return true
     end
   end
-  return 'biome', false
+  return false
+end
+
+-- Resolves a file's prettier config with the project's own prettier, which
+-- understands every config format and the overrides section.
+local prettier_resolver = [[
+const { createRequire } = require('module');
+const path = require('path');
+const file = process.argv[1];
+const prettier = createRequire(path.join(path.dirname(file), 'noop.js'))('prettier');
+prettier.resolveConfig(file).then((config) => console.log(JSON.stringify(config)));
+]]
+
+local bool = { [true] = 'true', [false] = 'false' }
+
+-- Prettier option -> biome flag, with a map from prettier's values to biome's
+-- (or none to pass the value through).
+local prettier_options = {
+  { 'tabWidth',        '--indent-width' },
+  { 'printWidth',      '--line-width' },
+  { 'semi',            '--semicolons',                       { [true] = 'always', [false] = 'as-needed' } },
+  { 'singleQuote',     '--javascript-formatter-quote-style', { [true] = 'single', [false] = 'double' } },
+  { 'jsxSingleQuote',  '--jsx-quote-style',                  { [true] = 'single', [false] = 'double' } },
+  { 'quoteProps',      '--quote-properties',                 { ['as-needed'] = 'as-needed', preserve = 'preserve' } },
+  { 'trailingComma',   '--trailing-commas',                  { all = 'all', es5 = 'es5', none = 'none' } },
+  { 'bracketSpacing',  '--bracket-spacing',                  bool },
+  { 'bracketSameLine', '--bracket-same-line',                bool },
+  { 'arrowParens',     '--arrow-parentheses',                { always = 'always', avoid = 'as-needed' } },
+  { 'endOfLine',       '--line-ending',                      { lf = 'lf', crlf = 'crlf', cr = 'cr' } },
+  { 'proseWrap',       '--md-formatter-prose-wrap',          { always = 'always', never = 'never', preserve = 'preserve' } },
+}
+
+-- Returns biome flags matching the prettier config that applies to a file, or
+-- nil if the project has none.
+function util.prettier_flags(file)
+  local result = vim.system({ 'node', '-e', prettier_resolver, file }, { text = true }):wait()
+  if result.code ~= 0 then
+    return nil
+  end
+  local ok, config = pcall(vim.json.decode, result.stdout)
+  if not ok or type(config) ~= 'table' then
+    return nil
+  end
+
+  -- Prettier indents with spaces unless told otherwise, biome with tabs.
+  local flags = { '--indent-style=' .. (config.useTabs and 'tab' or 'space') }
+  for _, option in ipairs(prettier_options) do
+    local key, flag, values = option[1], option[2], option[3]
+    local value = config[key]
+    if value ~= nil then
+      if values then
+        value = values[value]
+      elseif type(value) == 'number' then
+        value = string.format('%d', value)
+      end
+      if value ~= nil then
+        table.insert(flags, flag .. '=' .. value)
+      end
+    end
+  end
+  return flags
 end
 
 -- Returns the project's own copy of an npm binary if there is one, otherwise

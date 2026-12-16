@@ -54,37 +54,38 @@ vim.keymap.set('n', '<leader>ca', ':let @+ = expand(\'%:p\')<CR>')
 
 -- Commands
 
--- Format file with biome, or prettier if the project is configured for it
+-- Format file with biome, following the prettier config if the project uses
+-- prettier
 vim.api.nvim_create_user_command('Format',
   function()
     local pos = vim.api.nvim_win_get_cursor(0)
     local lines = vim.api.nvim_buf_get_lines(0, 0, -1, false)
     local file = vim.api.nvim_buf_get_name(0)
 
-    local formatter, has_config = util.find_formatter(file)
-    local cmd = util.find_bin(formatter, file)
-    if formatter == 'prettier' then
-      cmd = cmd .. ' --stdin-filepath ' .. vim.fn.shellescape(file)
-    else
-      cmd = cmd .. ' format --stdin-file-path=' .. vim.fn.shellescape(file)
-      -- Biome defaults to tabs, so ask for spaces unless a project says
-      -- otherwise.
-      if not has_config then
+    local cmd = util.find_bin('biome', file) .. ' format --stdin-file-path=' .. vim.fn.shellescape(file)
+    -- A project's biome config is used as is. Without one, follow its prettier
+    -- config if it has one, otherwise ask for spaces since biome defaults to
+    -- tabs.
+    if not util.has_biome_config(file) then
+      local flags = util.prettier_flags(file)
+      if flags then
+        cmd = cmd .. ' ' .. table.concat(flags, ' ')
+      else
         cmd = cmd .. ' --indent-style=space'
         -- Wrap Markdown prose; tables are left unwrapped.
         if file:match('%.md$') then
           cmd = cmd .. ' --md-formatter-prose-wrap=always'
         end
       end
-      -- HTML formatting is experimental and off by default.
-      if file:match('%.html$') then
-        cmd = cmd .. ' --html-formatter-enabled=true'
-      end
-      -- Biome looks for its config starting from the working directory.
-      local dir = vim.fs.dirname(file)
-      if vim.fn.isdirectory(dir) == 1 then
-        cmd = 'cd ' .. vim.fn.shellescape(dir) .. ' && ' .. cmd
-      end
+    end
+    -- HTML formatting is experimental and off by default.
+    if file:match('%.html$') then
+      cmd = cmd .. ' --html-formatter-enabled=true'
+    end
+    -- Biome looks for its config starting from the working directory.
+    local dir = vim.fs.dirname(file)
+    if vim.fn.isdirectory(dir) == 1 then
+      cmd = 'cd ' .. vim.fn.shellescape(dir) .. ' && ' .. cmd
     end
 
     local exit_code, result, error = util.run_command(cmd, table.concat(lines, '\n') .. '\n')

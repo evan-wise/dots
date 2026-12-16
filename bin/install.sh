@@ -138,7 +138,7 @@ else
 fi
 
 echo "Installing language servers and formatters..."
-mise use -g biome@latest prettier@latest npm:typescript@latest \
+mise use -g biome@latest npm:typescript@latest \
   npm:@astrojs/language-server@latest
 
 if [ ! -d "$HOME"/.tmux/plugins/tpm ]; then
