@@ -8,7 +8,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential pkg-config libssl-dev libffi-dev \
-    curl ca-certificates git gh openssh-client sudo unzip gnupg2 less procps jq ripgrep nano vim \
+    curl ca-certificates git gh openssh-client sudo unzip gnupg2 less procps jq ripgrep \
     iptables iproute2 dnsutils \
   && apt-get clean && rm -rf /var/lib/apt/lists/*
 
@@ -19,18 +19,28 @@ RUN userdel -r ubuntu 2>/dev/null || true && \
     useradd -m -d "$USER_HOME" -u 1000 -s /bin/bash "$USERNAME"
 
 ENV DEVCONTAINER=true
-ENV EDITOR=nano
-ENV PATH=${USER_HOME}/.local/share/mise/shims:${USER_HOME}/.cargo/bin:${USER_HOME}/.local/bin:$PATH
+ENV EDITOR=nvim
+ENV PATH=${USER_HOME}/.local/share/mise/shims:${USER_HOME}/.dotnet/tools:${USER_HOME}/.cargo/bin:${USER_HOME}/.local/bin:$PATH
 
 USER ${USERNAME}
 WORKDIR ${USER_HOME}
 
-# Toolchains: node (current LTS), python + uv via mise; rust via rustup.
+# Toolchains: node (current LTS), python, uv, dotnet + neovim via mise; rust
+# via rustup.
 RUN curl -fsSL https://mise.run | sh && \
-    ~/.local/bin/mise use -g node@lts python@3 uv@latest && \
+    ~/.local/bin/mise use -g node@lts python@3 uv@latest dotnet@latest neovim@stable && \
     ~/.local/bin/mise reshim
 RUN curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal \
-    --default-toolchain stable -c clippy -c rustfmt
+    --default-toolchain stable -c clippy -c rustfmt -c rust-analyzer
+
+# What the neovim config needs: tree-sitter CLI (nvim-treesitter builds parsers
+# with it), language servers (tsc --lsp from TypeScript 7, pyright, lua_ls,
+# astro, csharp_ls; rust_analyzer is above) and formatter (biome).
+RUN ~/.local/bin/mise use -g tree-sitter@latest lua-language-server@latest \
+    biome@latest npm:typescript@latest npm:pyright@latest \
+    npm:@astrojs/language-server@latest && \
+    ~/.local/bin/mise reshim
+RUN ~/.local/bin/mise exec -- dotnet tool install --global csharp-ls
 
 # Claude Code, native build.
 RUN curl -fsSL https://claude.ai/install.sh | bash

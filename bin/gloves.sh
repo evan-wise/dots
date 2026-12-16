@@ -13,7 +13,9 @@
 #
 # Your real ~/.claude and ~/.claude.json are bind-mounted into the container at
 # the same paths, so the login, settings and plugins are shared with any local
-# install. ~/.gitconfig and ~/.gitconfig-common are mounted too (the devcontainer CLI has no read-only mount option).
+# install. ~/.gitconfig and ~/.gitconfig-common are mounted too (the devcontainer
+# CLI has no read-only mount option), and so is ~/.config/nvim, read-only in the
+# default sandbox.
 # Note: a container can read the Claude credentials.
 #
 # The default sandbox can reach the internet but not the LAN. To let it reach
@@ -82,6 +84,17 @@ for f in .gitconfig .gitconfig-common; do
         gitconfig_mounts+=(--mount "type=bind,source=$HOME/$f,target=$HOME/$f")
     fi
 done
+# Neovim config. Plugins install into the container's own ~/.local/share/nvim.
+# The default sandbox mounts it read-only from devcontainer.json (the source
+# must exist); project containers get a read-write --mount below.
+nvim_mounts=()
+if [ -n "$project" ]; then
+    if [ -d "$HOME/.config/nvim" ]; then
+        nvim_mounts+=(--mount "type=bind,source=$HOME/.config/nvim,target=$HOME/.config/nvim")
+    fi
+else
+    mkdir -p "$HOME/.config/nvim"
+fi
 if [ -n "$project" ]; then
     workspace="$project"
     config_args=()
@@ -107,6 +120,7 @@ up_result=$("${devcontainer[@]}" up --workspace-folder "$workspace" ${config_arg
     --mount "type=bind,source=$HOME/.claude,target=$HOME/.claude" \
     --mount "type=bind,source=$HOME/.claude.json,target=$HOME/.claude.json" \
     ${gitconfig_mounts[@]+"${gitconfig_mounts[@]}"} \
+    ${nvim_mounts[@]+"${nvim_mounts[@]}"} \
     ${extra_mounts[@]+"${extra_mounts[@]}"})
 
 # Apply the firewall to the default sandbox before claude starts.
@@ -131,7 +145,11 @@ dc_exec sh -c '
         if [ -e "$1/$f" ] && [ ! -e "$HOME/$f" ] && [ "$HOME" != "$1" ]; then
             ln -s "$1/$f" "$HOME/$f" || echo "warning: could not link ~/$f" >&2
         fi
-    done' sh "$HOME"
+    done
+    if [ -d "$1/.config/nvim" ] && [ ! -e "$HOME/.config/nvim" ] && [ "$HOME" != "$1" ]; then
+        mkdir -p "$HOME/.config" && ln -s "$1/.config/nvim" "$HOME/.config/nvim" ||
+            echo "warning: could not link ~/.config/nvim" >&2
+    fi' sh "$HOME"
 
 # Project dev containers may not ship Claude Code; install the native build.
 if ! dc_exec sh -c 'PATH="$HOME/.local/bin:$PATH"; command -v claude' &> /dev/null; then

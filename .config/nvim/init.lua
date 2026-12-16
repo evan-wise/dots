@@ -137,5 +137,9 @@ require('lazy').setup({
   },
   -- Check for updates
   checker = { enabled = true },
+  -- The config is mounted read-only in dev containers, so keep the lockfile
+  -- out of it there.
+  lockfile = vim.env.DEVCONTAINER and (vim.fn.stdpath('state') .. '/lazy-lock.json')
+    or (vim.fn.stdpath('config') .. '/lazy-lock.json'),
 })
 

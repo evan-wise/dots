@@ -13,6 +13,10 @@
   "remoteUser": "${localEnv:USER}",
   // ~/.claude and ~/.claude.json are bind-mounted at their host paths by
   // bin/gloves.sh (the same mounts are added to project dev containers).
+  // The neovim config is mounted read-only, at the same path as on the host.
+  "mounts": [
+    "source=${localEnv:HOME}/.config/nvim,target=${localEnv:HOME}/.config/nvim,type=bind,readonly"
+  ],
   "containerEnv": {
     "NODE_OPTIONS": "--max-old-space-size=4096"
   },
