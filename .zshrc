@@ -28,9 +28,6 @@ fi
 # Add cargo install to path, if found.
 [[ -d "$HOME/.cargo/bin" ]] && PATH="$PATH:$HOME/.cargo/bin"
 
-# Add dotnet tools to path, if found.
-[[ -d "$HOME/.dotnet/tools" ]] && PATH="$PATH:$HOME/.dotnet/tools"
-
 # Prepend homebrew installs to path, if found.
 [[ -d /opt/homebrew/bin ]] && PATH="/opt/homebrew/bin:$PATH"
 
