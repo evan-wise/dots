@@ -52,6 +52,15 @@ if command -v pacman &> /dev/null; then
   echo "Installing Node.js LTS and the dev container CLI..."
   # The CLI is its own mise tool so that it survives Node upgrades.
   mise use -g node@lts devcontainer-cli@latest
+  echo "Installing Android cross-targets for rust..."
+  rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
+  echo "Installing dioxus cli..."
+  cargo install dioxus-cli
+  echo "Installing Android build tools..."
+  paru -S --noconfirm android-tools android-udev android-studio jdk17-openjdk qemu-base
+  # The udev rules also tag devices uaccess, but the group covers sessions
+  # without a local seat (ssh, services, containers).
+  sudo usermod -aG adbusers "$USER"
   echo "Setting up timesyncd..."
   sudo systemctl enable --now systemd-timesyncd
   echo "Setting up ufw..."

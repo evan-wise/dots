@@ -30,6 +30,12 @@ if [ -d /home/linuxbrew/.linuxbrew ]; then
   eval $(/home/linuxbrew/.linuxbrew/bin/brew shellenv)
 fi
 
+# Set environment variables for Android build tools
+export JAVA_HOME=/opt/android-studio/jbr          # AUR install location
+export ANDROID_HOME=$HOME/Android/Sdk
+export NDK_HOME=$(ls -d "$ANDROID_HOME"/ndk/* 2>/dev/null | sort -V | tail -n1)  # newest installed NDK
+export PATH=$PATH:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools
+
 # Load extra system specific variables (not in source control)
 [[ -f "$HOME/.bash_variables" ]] && . "$HOME/.bash_variables"
 
